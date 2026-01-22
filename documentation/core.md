@@ -40,3 +40,26 @@ Module 0 (Core) is the foundation of the modular monolith. It handles module dis
 ## Verification
 -   Run tests: `php artisan test`
 -   Check module status: `php artisan tinker` -> `\App\Modules\Core\Support\ModuleManager::status()`
+
+## Troubleshooting & Workarounds
+
+### Tests Failing with 401 Unauthorized
+By default, `AUTH_ENABLED` is set to `true` in `.env`. If your tests do not authenticate a user, they will fail with 401.
+**Workaround**: Disable auth in your test class's `setUp` method using `CoreTestCase`.
+
+```php
+protected function setUp(): void
+{
+    parent::setUp();
+    $this->setAuthEnabled(false);
+}
+```
+
+### Module Not Discovered
+-   Ensure `module.php` exists in `app/Modules/<ModuleName>/`.
+-   Ensure `module.php` returns a valid array with `name`, `slug`, and `type`.
+-   Run `php artisan optimize:clear` to clear configuration cache.
+
+### Service Provider Path Issues
+When registering routes or views in a Service Provider, ensure you use `__DIR__` correctly relative to the file location.
+**Correct**: `$this->loadRoutesFrom(__DIR__.'/../Routes/api.php');` (assuming Provider is in `Providers/`)

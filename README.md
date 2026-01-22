@@ -7,6 +7,44 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Library System (Modular Monolith)
+
+This project is a modular monolith application built with Laravel. It uses a custom module system located in `app/Modules`.
+
+### Prerequisites
+
+-   PHP 8.2+
+-   Composer
+-   **pnpm** (Required for frontend assets)
+
+### Installation
+
+1.  Clone the repository.
+2.  Install PHP dependencies:
+    ```bash
+    composer install
+    ```
+3.  Install frontend dependencies:
+    ```bash
+    pnpm install
+    ```
+4.  Build assets:
+    ```bash
+    pnpm run build
+    ```
+5.  Configure `.env` (copy `.env.example`).
+6.  Run migrations:
+    ```bash
+    php artisan migrate
+    ```
+
+### Modules
+
+-   **Core**: The foundation module handling auth and module loading.
+-   **ModuleManager**: A developer tool for inspecting module ZIPs and viewing system status.
+    -   Access at `/module-manager`.
+    -   See `documentation/module_manager_zip.md` for details.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
