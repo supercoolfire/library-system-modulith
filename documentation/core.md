@@ -1,0 +1,42 @@
+# Core Module Documentation
+
+## Overview
+Module 0 (Core) is the foundation of the modular monolith. It handles module discovery, dependency resolution, authentication configuration, and common utilities.
+
+## Installation
+1.  **Composer Check**: Ensure Composer is installed.
+2.  **Install Dependencies**: `composer install`
+3.  **Environment Setup**: Copy `.env.example` to `.env` and configure database and `AUTH_ENABLED`.
+4.  **Key Generation**: `php artisan key:generate`
+5.  **Migrations**: `php artisan migrate`
+
+## Configuration
+-   `AUTH_ENABLED`: Set to `true` or `false` in `.env` to toggle authentication enforcement.
+-   `core.php`: Configuration file located at `app/Modules/Core/Config/core.php`.
+
+## Architecture
+-   **ModuleManager**: Discovers modules in `app/Modules/*` and manages their lifecycle.
+-   **OptionalAuth**: Middleware that enforces authentication if `AUTH_ENABLED` is true.
+-   **CoreTestCase**: Base test case for all module tests.
+
+## Adding a New Module
+1.  Create directory `app/Modules/YourModule`.
+2.  Add `module.php` with metadata:
+    ```php
+    return [
+        'name' => 'Your Module',
+        'slug' => 'your-module',
+        'type' => 'ui', // or 'api'
+        'requires' => ['Core'],
+        'navigation' => [
+            'show' => true,
+            'label' => 'Your Module',
+            'path' => '/your-module',
+        ],
+    ];
+    ```
+3.  Implement module logic.
+
+## Verification
+-   Run tests: `php artisan test`
+-   Check module status: `php artisan tinker` -> `\App\Modules\Core\Support\ModuleManager::status()`
