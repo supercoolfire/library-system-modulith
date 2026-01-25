@@ -11,13 +11,15 @@ Module 0 (Core) is the foundation of the modular monolith. It handles module dis
 5.  **Migrations**: `php artisan migrate`
 
 ## Configuration
--   `AUTH_ENABLED`: Set to `true` or `false` in `.env` to toggle authentication enforcement.
+-   `AUTH_ENABLED`: Set to `true` or `false` in `.env` to toggle authentication enforcement. Default is `false` unless explicitly set.
 -   `core.php`: Configuration file located at `app/Modules/Core/Config/core.php`.
 
 ## Architecture
 -   **ModuleManager**: Discovers modules in `app/Modules/*` and manages their lifecycle.
 -   **OptionalAuth**: Middleware that enforces authentication if `AUTH_ENABLED` is true.
 -   **CoreTestCase**: Base test case for all module tests.
+    -   Provides helpers: `withAuth()` and `withoutAuth()` to toggle auth mode during tests.
+    -   OptionalAuth middleware alias: `optional.auth` is registered by Core.
 
 ## Adding a New Module
 1.  Create directory `app/Modules/YourModule`.
@@ -39,19 +41,25 @@ Module 0 (Core) is the foundation of the modular monolith. It handles module dis
 
 ## Verification
 -   Run tests: `php artisan test`
--   Check module status: `php artisan tinker` -> `\App\Modules\Core\Support\ModuleManager::status()`
+-   Check module status: `php artisan tinker` -> `app(\App\Modules\Core\Support\ModuleManager::class)->status('library-system-shell')`
 
 ## Troubleshooting & Workarounds
 
 ### Tests Failing with 401 Unauthorized
 By default, `AUTH_ENABLED` is set to `true` in `.env`. If your tests do not authenticate a user, they will fail with 401.
-**Workaround**: Disable auth in your test class's `setUp` method using `CoreTestCase`.
+**Workaround**: Disable auth in your test class using `CoreTestCase` helpers.
 
 ```php
-protected function setUp(): void
+public function test_feature_without_auth(): void
 {
-    parent::setUp();
-    $this->setAuthEnabled(false);
+    $this->withoutAuth();
+    // ...
+}
+
+public function test_feature_with_auth(): void
+{
+    $this->withAuth();
+    // ...
 }
 ```
 

@@ -2,121 +2,88 @@
 
 namespace App\Modules\Core\Support;
 
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
 class ModuleManager
 {
-    protected static $modules = [];
-    protected static $enabledModules = [];
-    protected static $discovered = false;
+    protected Application $app;
+    protected array $modules = [];
 
-    public static function discover()
+    public function __construct(Application $app)
     {
-        if (self::$discovered) {
+        $this->app = $app;
+    }
+
+    public function discover(): void
+    {
+        $modulePath = app_path('Modules');
+        if (!File::isDirectory($modulePath)) {
             return;
         }
 
-        $path = app_path('Modules');
-        if (!File::exists($path)) {
-            return;
-        }
-
-        $directories = File::directories($path);
-
-        foreach ($directories as $directory) {
-            $moduleName = basename($directory);
-            if ($moduleName === 'Core') {
+        foreach (File::directories($modulePath) as $directory) {
+            $metadataPath = $directory . DIRECTORY_SEPARATOR . 'module.php';
+            if (!File::exists($metadataPath)) {
                 continue;
             }
-
-            $configPath = $directory . '/module.php';
-            if (File::exists($configPath)) {
-                $config = require $configPath;
-                if (self::validateConfig($config)) {
-                    self::$modules[$moduleName] = $config;
-                }
+            $metadata = require $metadataPath;
+            if ($this->isValidMetadata($metadata)) {
+                $slug = $metadata['slug'];
+                $this->modules[$slug] = [
+                    'name' => $metadata['name'],
+                    'slug' => $slug,
+                    'type' => $metadata['type'],
+                    'requires' => $metadata['requires'] ?? [],
+                    'navigation' => $metadata['navigation'] ?? [],
+                    'enabled' => true,
+                ];
             }
         }
 
-        self::resolveDependencies();
-        self::$discovered = true;
+        $this->resolveDependencies();
     }
 
-    protected static function validateConfig($config)
+    protected function isValidMetadata(array $metadata): bool
     {
-        return isset($config['name'], $config['slug'], $config['type']);
+        return isset($metadata['name'], $metadata['slug'], $metadata['type']);
     }
 
-    protected static function resolveDependencies()
+    protected function resolveDependencies(): void
     {
-        // Simple dependency resolution
-        // In a real scenario, this might need topological sort
-        // For now, we just check if required modules are present in the discovered list
-        
-        foreach (self::$modules as $name => $config) {
-            $enabled = true;
-            $requires = $config['requires'] ?? [];
-
-            foreach ($requires as $requirement) {
-                if ($requirement === 'Core') {
-                    continue;
-                }
-
-                if (!isset(self::$modules[$requirement])) {
-                    $enabled = false;
-                    Log::warning("Module {$name} disabled. Missing dependency: {$requirement}");
+        foreach ($this->modules as $slug => &$module) {
+            foreach ($module['requires'] as $dependency) {
+                if (!isset($this->modules[$dependency]) || !$this->modules[$dependency]['enabled']) {
+                    $module['enabled'] = false;
+                    Log::warning("Module '{$module['name']}' disabled due to missing dependency: {$dependency}");
                     break;
                 }
             }
+        }
+    }
 
-            if ($enabled) {
-                self::$enabledModules[$name] = $config;
+    public function enabled(string $slug): bool
+    {
+        return isset($this->modules[$slug]) && $this->modules[$slug]['enabled'] === true;
+    }
+
+    public function all(): array
+    {
+        return $this->modules;
+    }
+
+    public function navigation(): array
+    {
+        $navigation = [];
+        foreach ($this->modules as $module) {
+            if ($module['enabled'] && $module['type'] === 'ui') {
+                $nav = $module['navigation'] ?? [];
+                if (!empty($nav['show'])) {
+                    $navigation[] = $nav;
+                }
             }
         }
-    }
-
-    public static function all()
-    {
-        self::discover();
-        return self::$modules;
-    }
-
-    public static function enabled($moduleName = null)
-    {
-        self::discover();
-        if ($moduleName) {
-            return isset(self::$enabledModules[$moduleName]);
-        }
-        return self::$enabledModules;
-    }
-    
-    public static function disabled()
-    {
-        self::discover();
-        return array_diff_key(self::$modules, self::$enabledModules);
-    }
-
-    public static function status()
-    {
-        self::discover();
-        return [
-            'total' => count(self::$modules),
-            'enabled' => count(self::$enabledModules),
-            'disabled' => count(self::$modules) - count(self::$enabledModules),
-            'modules' => self::$modules,
-        ];
-    }
-
-    public static function navigation()
-    {
-        self::discover();
-        $nav = [];
-        foreach (self::$enabledModules as $module) {
-            if (($module['type'] ?? '') === 'ui' && ($module['navigation']['show'] ?? false)) {
-                $nav[] = $module['navigation'];
-            }
-        }
-        return $nav;
+        return $navigation;
     }
 }

@@ -19,7 +19,7 @@
                 @if(!View::hasSection('content'))
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @php
-                        $navigation = \App\Modules\Core\Support\ModuleManager::navigation();
+                        $navigation = app(\App\Modules\Core\Support\ModuleManager::class)->navigation();
                     @endphp
 
                     @forelse($navigation as $nav)

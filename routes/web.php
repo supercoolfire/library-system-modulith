@@ -1,7 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Modules\Core\Support\ModuleManager;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+$moduleManager = app(ModuleManager::class);
+
+if (!$moduleManager->enabled('library-system-shell')) {
+    Route::get('/', function () {
+        return view('welcome');
+    });
+}

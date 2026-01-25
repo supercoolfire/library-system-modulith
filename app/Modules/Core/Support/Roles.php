@@ -4,14 +4,13 @@ namespace App\Modules\Core\Support;
 
 class Roles
 {
-    public const ADMIN = 'admin';
-    public const EMPLOYEE = 'employee';
-
-    public static function all(): array
+    public static function isAdmin(?string $role): bool
     {
-        return [
-            self::ADMIN,
-            self::EMPLOYEE,
-        ];
+        return $role === 'admin';
+    }
+
+    public static function isEmployee(?string $role): bool
+    {
+        return $role === 'employee';
     }
 }

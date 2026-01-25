@@ -3,16 +3,24 @@
 namespace App\Modules\Core\Tests;
 
 use Tests\TestCase;
+use Illuminate\Support\Facades\Config;
+use App\Modules\Core\Support\ModuleManager;
 
-abstract class CoreTestCase extends TestCase
+class CoreTestCase extends TestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->make(ModuleManager::class)->discover();
     }
 
-    protected function setAuthEnabled($enabled)
+    protected function withAuth(): void
     {
-        config(['core.auth_enabled' => $enabled]);
+        Config::set('core.auth_enabled', true);
+    }
+
+    protected function withoutAuth(): void
+    {
+        Config::set('core.auth_enabled', false);
     }
 }
